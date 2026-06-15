@@ -1,0 +1,15 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_record_security_config_admin,record.security.config (admin),model_record_security_config,record_security.group_admin,1,1,1,1
+access_record_security_config_manager,record.security.config (manager read),model_record_security_config,record_security.group_pin_manager,1,0,0,0
+access_record_security_config_user,record.security.config (user read),model_record_security_config,record_security.group_user,1,0,0,0
+access_record_security_pin_admin,record.security.pin (admin),model_record_security_pin,record_security.group_admin,1,1,1,1
+access_record_security_pin_manager,record.security.pin (manager),model_record_security_pin,record_security.group_pin_manager,1,1,1,1
+access_record_security_pin_user,record.security.pin (user),model_record_security_pin,record_security.group_user,1,0,1,0
+access_record_security_log_admin,record.security.log (admin),model_record_security_log,record_security.group_admin,1,1,1,1
+access_record_security_log_manager,record.security.log (manager read),model_record_security_log,record_security.group_pin_manager,1,0,0,0
+access_record_security_log_user,record.security.log (user create),model_record_security_log,record_security.group_user,0,0,1,0
+access_record_security_session_admin,record.security.session (admin),model_record_security_session,record_security.group_admin,1,1,1,1
+access_record_security_session_user,record.security.session (user),model_record_security_session,record_security.group_user,1,1,1,1
+access_record_lock_wizard_user,record.lock.wizard (user),model_record_lock_wizard,record_security.group_user,1,1,1,1
+access_record_pin_unlock_wizard_user,record.pin.unlock.wizard (user),model_record_pin_unlock_wizard,record_security.group_user,1,1,1,1
+access_record_pin_reset_wizard_manager,record.pin.reset.wizard (manager),model_record_pin_reset_wizard,record_security.group_pin_manager,1,1,1,1

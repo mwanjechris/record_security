@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_record_security_config_list" model="ir.ui.view">
+        <field name="name">record.security.config.list</field>
+        <field name="model">record.security.config</field>
+        <field name="arch" type="xml">
+            <list string="Record Security Configurations" decoration-muted="not active">
+                <field name="name"/>
+                <field name="model_id"/>
+                <field name="model_name" optional="hide"/>
+                <field name="require_pin_to_write"/>
+                <field name="require_pin_to_read"/>
+                <field name="session_timeout_minutes"/>
+                <field name="pin_count" string="Locked Records"/>
+                <field name="log_count" string="Log Entries"/>
+                <field name="is_preconfigured" optional="hide"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_record_security_config_form" model="ir.ui.view">
+        <field name="name">record.security.config.form</field>
+        <field name="model">record.security.config</field>
+        <field name="arch" type="xml">
+            <form string="Security Configuration">
+                <sheet>
+                    <widget name="web_ribbon" title="Pre-configured Example"
+                            invisible="not is_preconfigured" bg_color="bg-info"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_locked_records" type="object"
+                                class="oe_stat_button" icon="fa-lock"
+                                invisible="not active">
+                            <field name="pin_count" widget="statinfo" string="Locked"/>
+                        </button>
+                        <button name="action_view_logs" type="object"
+                                class="oe_stat_button" icon="fa-history"
+                                invisible="not active">
+                            <field name="log_count" widget="statinfo" string="Logs"/>
+                        </button>
+                    </div>
+                    <field name="active" widget="boolean_toggle"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="model_id"/>
+                            <field name="model_name" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="require_pin_to_write"/>
+                            <field name="require_pin_to_read"/>
+                            <field name="session_timeout_minutes"/>
+                            <field name="is_preconfigured" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Description / Notes">
+                        <field name="description" nolabel="1" placeholder="Optional notes about why this model is protected…"/>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="not is_preconfigured">
+                        <strong>Example configuration</strong> — This entry was created by the
+                        Record Security module as a reference. Activate it to start protecting
+                        <em><field name="name" readonly="1" nolabel="1" class="d-inline"/></em>
+                        records, or use it as a template for your own setup.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_record_security_config_search" model="ir.ui.view">
+        <field name="name">record.security.config.search</field>
+        <field name="model">record.security.config</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="model_id"/>
+                <separator/>
+                <filter string="Active" name="active" domain="[('active','=',True)]"/>
+                <filter string="Inactive" name="inactive" domain="[('active','=',False)]"/>
+                <filter string="Pre-configured Examples" name="preconfigured"
+                        domain="[('is_preconfigured','=',True)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Require PIN to Edit" name="group_write"
+                            context="{'group_by': 'require_pin_to_write'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_record_security_config" model="ir.actions.act_window">
+        <field name="name">Security Configurations</field>
+        <field name="res_model">record.security.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No configurations yet
+            </p>
+            <p>
+                Add a model here to enable PIN-based record locking on it.
+                Pre-configured examples are provided for Manufacturing Orders,
+                Bills of Materials, Products, and Partners.
+            </p>
+        </field>
+    </record>
+
+</odoo>

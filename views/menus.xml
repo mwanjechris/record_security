@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <menuitem id="menu_record_security_root"
+              name="Record Security"
+              sequence="90"
+              groups="record_security.group_user"/>
+
+    <menuitem id="menu_record_security_config"
+              name="Configurations"
+              parent="menu_record_security_root"
+              action="action_record_security_config"
+              sequence="10"
+              groups="record_security.group_admin"/>
+
+    <menuitem id="menu_record_security_pin"
+              name="PIN Locks"
+              parent="menu_record_security_root"
+              action="action_record_security_pin"
+              sequence="20"
+              groups="record_security.group_pin_manager"/>
+
+    <menuitem id="menu_record_security_log"
+              name="Access Logs"
+              parent="menu_record_security_root"
+              action="action_record_security_log"
+              sequence="30"
+              groups="record_security.group_pin_manager"/>
+
+    <menuitem id="menu_record_security_session"
+              name="Unlock Sessions"
+              parent="menu_record_security_root"
+              action="action_record_security_session"
+              sequence="40"
+              groups="record_security.group_admin"/>
+
+</odoo>

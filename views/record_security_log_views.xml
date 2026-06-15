@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_record_security_log_list" model="ir.ui.view">
+        <field name="name">record.security.log.list</field>
+        <field name="model">record.security.log</field>
+        <field name="arch" type="xml">
+            <list string="Access Logs" create="0" edit="0" delete="0"
+                  decoration-danger="not success"
+                  decoration-success="success and access_type in ('unlock','edit')"
+                  decoration-warning="access_type == 'write_blocked'">
+                <field name="access_date"/>
+                <field name="user_id"/>
+                <field name="model_id"/>
+                <field name="res_name"/>
+                <field name="access_type"/>
+                <field name="success" widget="boolean"/>
+                <field name="notes" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_record_security_log_search" model="ir.ui.view">
+        <field name="name">record.security.log.search</field>
+        <field name="model">record.security.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="model_id"/>
+                <field name="res_name"/>
+                <separator/>
+                <filter string="Failed Attempts" name="failed"
+                        domain="[('success','=',False)]"/>
+                <filter string="Unlocks" name="unlocks"
+                        domain="[('access_type','=','unlock')]"/>
+                <filter string="Blocked Writes" name="blocked"
+                        domain="[('access_type','=','write_blocked')]"/>
+                <filter string="PIN Resets" name="resets"
+                        domain="[('access_type','=','reset')]"/>
+                <group expand="1" string="Group By">
+                    <filter string="User" name="group_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Model" name="group_model" context="{'group_by': 'model_id'}"/>
+                    <filter string="Event Type" name="group_type" context="{'group_by': 'access_type'}"/>
+                    <filter string="Date" name="group_date" context="{'group_by': 'access_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_record_security_log" model="ir.actions.act_window">
+        <field name="name">Access Logs</field>
+        <field name="res_model">record.security.log</field>
+        <field name="view_mode">list</field>
+    </record>
+
+</odoo>

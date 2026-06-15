@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_record_lock_wizard_form" model="ir.ui.view">
+        <field name="name">record.lock.wizard.form</field>
+        <field name="model">record.lock.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Lock Record with PIN">
+                <sheet>
+                    <group>
+                        <field name="res_name" readonly="1" string="Record"/>
+                        <field name="model_name" invisible="1"/>
+                        <field name="res_id" invisible="1"/>
+                    </group>
+                    <group string="Set PIN">
+                        <field name="new_pin" password="True" placeholder="Minimum 4 characters"/>
+                        <field name="confirm_pin" password="True"/>
+                    </group>
+                    <group string="Notes">
+                        <field name="notes" nolabel="1" placeholder="Optional: reason for locking…"/>
+                    </group>
+                    <div class="alert alert-warning" role="alert">
+                        <strong>Important:</strong> Remember your PIN. Only a PIN Manager can reset it
+                        if you forget it.
+                    </div>
+                </sheet>
+                <footer>
+                    <button name="action_lock" type="object" string="Lock Record"
+                            class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

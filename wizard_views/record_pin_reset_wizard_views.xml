@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_record_pin_reset_wizard_form" model="ir.ui.view">
+        <field name="name">record.pin.reset.wizard.form</field>
+        <field name="model">record.pin.reset.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reset PIN (Manager)">
+                <sheet>
+                    <div class="alert alert-warning" role="alert">
+                        <strong>PIN Manager action.</strong> This will reset the PIN and
+                        invalidate all active unlock sessions for this record.
+                    </div>
+                    <group>
+                        <field name="res_name" readonly="1" string="Record"/>
+                        <field name="model_name" invisible="1"/>
+                        <field name="res_id" invisible="1"/>
+                    </group>
+                    <group string="New PIN">
+                        <field name="new_pin" password="True" placeholder="Minimum 4 characters"/>
+                        <field name="confirm_pin" password="True"/>
+                    </group>
+                    <group string="Audit">
+                        <field name="reason" placeholder="Required: state why you are resetting this PIN…"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_reset" type="object" string="Reset PIN"
+                            class="btn-danger" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

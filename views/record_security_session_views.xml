@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_record_security_session_list" model="ir.ui.view">
+        <field name="name">record.security.session.list</field>
+        <field name="model">record.security.session</field>
+        <field name="arch" type="xml">
+            <list string="Active Unlock Sessions"
+                  decoration-muted="not is_valid"
+                  decoration-success="is_valid">
+                <field name="user_id"/>
+                <field name="model_name"/>
+                <field name="res_name"/>
+                <field name="unlock_date"/>
+                <field name="expire_date"/>
+                <field name="is_valid" string="Valid"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_record_security_session" model="ir.actions.act_window">
+        <field name="name">Unlock Sessions</field>
+        <field name="res_model">record.security.session</field>
+        <field name="view_mode">list</field>
+    </record>
+
+</odoo>
