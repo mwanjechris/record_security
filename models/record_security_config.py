@@ -5,7 +5,9 @@ from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
-# Track which model classes have already been patched to avoid double-patching.
+# Track models already patched to avoid re-patching on every config change.
+# Patches are "smart" — they read config at call-time, so one patch per model
+# handles both flags (require_pin_to_read / require_pin_to_write).
 _patched_models: set[str] = set()
 
 
@@ -30,7 +32,10 @@ class RecordSecurityConfig(models.Model):
     require_pin_to_read = fields.Boolean(
         string='Require PIN to View',
         default=False,
-        help='When enabled, access to this record is logged whenever it is opened while locked.',
+        help=(
+            'When enabled, opening a locked record is blocked until the user enters the PIN. '
+            'When disabled, locked records can still be viewed but all access is logged.'
+        ),
     )
     require_pin_to_write = fields.Boolean(
         string='Require PIN to Edit',
@@ -40,7 +45,7 @@ class RecordSecurityConfig(models.Model):
     session_timeout_minutes = fields.Integer(
         string='Session Timeout (minutes)',
         default=60,
-        help='How long an unlock session remains valid. 0 = unlimited.',
+        help='How long an unlock session stays valid. 0 = no expiry.',
     )
     pin_count = fields.Integer(compute='_compute_pin_count', string='Locked Records')
     log_count = fields.Integer(compute='_compute_log_count', string='Log Entries')
@@ -50,7 +55,7 @@ class RecordSecurityConfig(models.Model):
     ]
 
     # ------------------------------------------------------------------ #
-    #  Computed fields                                                      #
+    #  Computed                                                             #
     # ------------------------------------------------------------------ #
 
     def _compute_pin_count(self):
@@ -100,7 +105,7 @@ class RecordSecurityConfig(models.Model):
         records = super().create(vals_list)
         for rec in records:
             if rec.active and rec.model_name:
-                self._apply_write_patch(rec.model_name)
+                self._apply_security_patch(rec.model_name)
                 self._ensure_server_actions(rec)
         return records
 
@@ -108,7 +113,7 @@ class RecordSecurityConfig(models.Model):
         result = super().write(vals)
         for rec in self:
             if rec.active and rec.model_name:
-                self._apply_write_patch(rec.model_name)
+                self._apply_security_patch(rec.model_name)
                 self._ensure_server_actions(rec)
             elif not rec.active:
                 self._remove_server_actions(rec)
@@ -128,28 +133,110 @@ class RecordSecurityConfig(models.Model):
         configs = self.env['record.security.config'].sudo().search([('active', '=', True)])
         for cfg in configs:
             if cfg.model_name:
-                self._apply_write_patch(cfg.model_name)
+                self._apply_security_patch(cfg.model_name)
 
     # ------------------------------------------------------------------ #
-    #  Write-patch logic                                                    #
+    #  Core patch logic                                                     #
     # ------------------------------------------------------------------ #
 
     @api.model
-    def _apply_write_patch(self, model_name: str):
-        """Monkey-patch model_name.write() to enforce PIN lock on locked records."""
+    def _apply_security_patch(self, model_name: str):
+        """
+        Monkey-patch read() and write() on model_name to enforce PIN locks.
+
+        Both patches are applied at once and read config flags at call-time,
+        so there's no need to re-patch when admin changes the flags.
+        """
         global _patched_models
         if model_name in _patched_models:
             return
         if model_name not in self.env.registry:
-            _logger.warning('Record Security: model %s not in registry, skipping patch.', model_name)
+            _logger.warning('Record Security: model %s not in registry, skipping.', model_name)
             return
 
         model_cls = self.env.registry[model_name]
         original_write = model_cls.write
+        original_read = model_cls.read
 
+        # ---- read patch ------------------------------------------------
+        def read_with_pin_check(model_self, fields=None, **kwargs):
+            env = model_self.env
+
+            if not env.su and not env.user.has_group('record_security.group_pin_manager'):
+                cfg = env['record.security.config'].sudo().search([
+                    ('model_name', '=', model_self._name),
+                    ('active', '=', True),
+                ], limit=1)
+
+                if cfg and model_self.ids:
+                    locked_pins = env['record.security.pin'].sudo().search([
+                        ('model_name', '=', model_self._name),
+                        ('res_id', 'in', model_self.ids),
+                        ('is_locked', '=', True),
+                    ])
+                    locked_ids = set(locked_pins.mapped('res_id'))
+
+                    if locked_ids:
+                        ir_model = env['ir.model'].sudo().search(
+                            [('model', '=', model_self._name)], limit=1,
+                        )
+
+                        for record in model_self:
+                            if record.id not in locked_ids:
+                                continue
+
+                            session = env['record.security.session'].sudo().search([
+                                ('user_id', '=', env.user.id),
+                                ('model_name', '=', record._name),
+                                ('res_id', '=', record.id),
+                                ('is_valid', '=', True),
+                            ], limit=1)
+
+                            if session:
+                                # Logged view after successful unlock
+                                env['record.security.log'].sudo().create({
+                                    'model_id': ir_model.id,
+                                    'res_id': record.id,
+                                    'res_name': str(record.id),
+                                    'user_id': env.user.id,
+                                    'access_type': 'view',
+                                    'success': True,
+                                })
+                            elif cfg.require_pin_to_read:
+                                # Block and log the failed attempt
+                                env['record.security.log'].sudo().create({
+                                    'model_id': ir_model.id,
+                                    'res_id': record.id,
+                                    'res_name': str(record.id),
+                                    'user_id': env.user.id,
+                                    'access_type': 'failed',
+                                    'success': False,
+                                    'notes': 'View blocked — PIN required.',
+                                })
+                                raise UserError(_(
+                                    "Record (ID: %(rid)s) in '%(model)s' is PIN locked and "
+                                    "cannot be viewed without a PIN.\n\n"
+                                    "Go to:  Record Security → Quick Unlock  to enter the PIN,\n"
+                                    "or ask a PIN Manager for access."
+                                ) % {'rid': record.id, 'model': model_self._name})
+                            else:
+                                # View-only logging (PIN not required to view, just audit)
+                                env['record.security.log'].sudo().create({
+                                    'model_id': ir_model.id,
+                                    'res_id': record.id,
+                                    'res_name': str(record.id),
+                                    'user_id': env.user.id,
+                                    'access_type': 'view',
+                                    'success': True,
+                                    'notes': 'Viewed while locked (PIN not required to view).',
+                                })
+
+            return original_read(model_self, fields, **kwargs)
+
+        # ---- write patch -----------------------------------------------
         def write_with_pin_check(model_self, vals):
             env = model_self.env
-            # Superuser and PIN managers bypass all locks
+
             if env.su or env.user.has_group('record_security.group_pin_manager'):
                 return original_write(model_self, vals)
 
@@ -191,7 +278,6 @@ class RecordSecurityConfig(models.Model):
                     })
                     continue
 
-                # Block and log
                 env['record.security.log'].sudo().create({
                     'model_id': ir_model.id,
                     'res_id': record.id,
@@ -207,16 +293,17 @@ class RecordSecurityConfig(models.Model):
 
             return original_write(model_self, vals)
 
+        # ---- apply both patches ----------------------------------------
+        model_cls.read = read_with_pin_check
         model_cls.write = write_with_pin_check
         _patched_models.add(model_name)
-        _logger.info('Record Security: patched write on %s', model_name)
+        _logger.info('Record Security: patched read+write on %s', model_name)
 
     # ------------------------------------------------------------------ #
     #  Server-action management                                             #
     # ------------------------------------------------------------------ #
 
     def _ensure_server_actions(self, config):
-        """Create Lock / Unlock server actions bound to config.model_id's form."""
         ServerAction = self.env['ir.actions.server']
         model_id = config.model_id.id
 
@@ -256,7 +343,6 @@ class RecordSecurityConfig(models.Model):
             })
 
     def _remove_server_actions(self, config):
-        """Remove bound server actions for a deactivated / deleted config."""
         model_id = config.model_id.id
         self.env['ir.actions.server'].search([
             ('model_id', '=', model_id),

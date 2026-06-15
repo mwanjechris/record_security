@@ -34,4 +34,16 @@
               sequence="40"
               groups="record_security.group_admin"/>
 
+    <!--
+        Quick Unlock: vital when require_pin_to_read blocks the form entirely.
+        User enters model + record ID + PIN here to create a session,
+        then opens the record normally.
+    -->
+    <menuitem id="menu_record_security_quick_unlock"
+              name="Quick Unlock"
+              parent="menu_record_security_root"
+              action="action_quick_unlock"
+              sequence="50"
+              groups="record_security.group_user"/>
+
 </odoo>

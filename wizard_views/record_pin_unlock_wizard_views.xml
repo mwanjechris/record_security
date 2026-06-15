@@ -7,18 +7,37 @@
         <field name="arch" type="xml">
             <form string="Unlock Record">
                 <sheet>
-                    <div class="alert alert-danger" role="alert">
-                        <i class="fa fa-lock me-2"/>
-                        <strong>This record is PIN protected.</strong>
-                        Enter the PIN to unlock it for this session.
+                    <!-- Standalone mode: user selects model + record ID -->
+                    <div invisible="not is_standalone">
+                        <div class="alert alert-info" role="alert">
+                            <i class="fa fa-info-circle me-2"/>
+                            <strong>Quick Unlock</strong> — Enter the model, record ID, and PIN below
+                            to create an unlock session. You can then open the record normally.
+                        </div>
+                        <group>
+                            <field name="model_id" domain="[('transient', '=', False)]"/>
+                            <field name="res_id" string="Record ID"/>
+                        </group>
                     </div>
-                    <group>
-                        <field name="res_name" readonly="1" string="Record"/>
-                        <field name="model_name" invisible="1"/>
-                        <field name="res_id" invisible="1"/>
-                        <field name="is_locked" invisible="1"/>
-                    </group>
-                    <group string="Enter PIN">
+
+                    <!-- Context mode: opened from the record's Actions menu -->
+                    <div invisible="is_standalone">
+                        <div class="alert alert-danger" role="alert">
+                            <i class="fa fa-lock me-2"/>
+                            <strong>This record is PIN protected.</strong>
+                            Enter the PIN to unlock it for this session.
+                        </div>
+                        <group>
+                            <field name="res_name" readonly="1" string="Record"/>
+                        </group>
+                    </div>
+
+                    <!-- Hidden fields -->
+                    <field name="model_name" invisible="1"/>
+                    <field name="is_standalone" invisible="1"/>
+                    <field name="is_locked" invisible="1"/>
+
+                    <group string="PIN">
                         <field name="pin" password="True" placeholder="Enter PIN…"/>
                     </group>
                 </sheet>
@@ -29,6 +48,15 @@
                 </footer>
             </form>
         </field>
+    </record>
+
+    <!-- Standalone action for the menu -->
+    <record id="action_quick_unlock" model="ir.actions.act_window">
+        <field name="name">Quick Unlock</field>
+        <field name="res_model">record.pin.unlock.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_is_standalone': True}</field>
     </record>
 
 </odoo>
